@@ -21,40 +21,55 @@
 <footer><a href="../">Start</a> · <a href="../datenschutz.html">Datenschutz</a> · <a href="../privacy.html">Privacy</a></footer>
 <script>
   // The code after # holds the encrypted data's id and its key. Browsers never send this part to any server,
-  // so it goes straight from this page to the app on this iPhone.
-  var code = decodeURIComponent((location.hash || '').slice(1));
+  // so it goes straight from this page to the app on this iPhone. It is read again on every change and at the
+  // moment of the tap: Safari reuses a tab for the same page with a new # without reloading it (a result link after a
+  // request link), and the button must never carry the previous code.
   var en = !/^de\b/i.test(navigator.language || 'de');
-  var result = code.charAt(0) === 'r';
-  var T = en ? {
-    title: result ? 'Count result for Stichtag' : 'Count request for Stichtag',
-    lead: result ? 'A helper sent you their count. Open it in Stichtag on the iPhone that sent the count request to merge it.'
-                 : 'You have been asked to help with a stocktake. Counting is free and needs no account.',
-    open: 'Open in Stichtag', store: 'Get Stichtag (free)',
-    steps: ['No Stichtag yet? Install it from the App Store.', 'Then come back to this message and tap the link again.', 'Tap “Open in Stichtag”.'],
-    mac: 'Open this link on your iPhone or iPad.', bad: 'This link is incomplete. Please open the whole link from the message.',
-    privacy: 'The data is encrypted; the key is only in this link.'
-  } : {
-    title: result ? 'Zählergebnis für Stichtag' : 'Zählauftrag für Stichtag',
-    lead: result ? 'Ein Helfer hat Ihnen sein Zählergebnis geschickt. Öffnen Sie es in Stichtag auf dem iPhone, das den Zählauftrag gesendet hat.'
-                 : 'Sie wurden gebeten, bei einer Inventur mitzuzählen. Das Zählen ist kostenlos und braucht kein Konto.',
-    open: 'In Stichtag öffnen', store: 'Stichtag kostenlos laden',
-    steps: ['Noch kein Stichtag? Im App Store installieren.', 'Danach zu dieser Nachricht zurück und den Link noch einmal antippen.', '„In Stichtag öffnen“ tippen.'],
-    mac: 'Öffnen Sie diesen Link auf Ihrem iPhone oder iPad.', bad: 'Dieser Link ist unvollständig. Bitte den ganzen Link aus der Nachricht öffnen.',
-    privacy: 'Die Daten sind verschlüsselt; der Schlüssel steckt nur in diesem Link.'
+  var current = function () { return decodeURIComponent((location.hash || '').slice(1)); };
+  var valid = function (c) { return /^[ir]\.[A-Za-z0-9_-]{16,40}\.[A-Za-z0-9_-]{40,46}$/.test(c); };
+  var texts = function (result) {
+    return en ? {
+      title: result ? 'Count result for Stichtag' : 'Count request for Stichtag',
+      lead: result ? 'A helper sent you their count. Open it in Stichtag on the iPhone that sent the count request to merge it.'
+                   : 'You have been asked to help with a stocktake. Counting is free and needs no account.',
+      open: 'Open in Stichtag', store: 'Get Stichtag (free)',
+      steps: ['No Stichtag yet? Install it from the App Store.', 'Then come back to this message and tap the link again.', 'Tap \u201cOpen in Stichtag\u201d.'],
+      mac: 'Open this link on your iPhone or iPad.', bad: 'This link is incomplete. Please open the whole link from the message.',
+      privacy: 'The data is encrypted; the key is only in this link.'
+    } : {
+      title: result ? 'Zählergebnis für Stichtag' : 'Zählauftrag für Stichtag',
+      lead: result ? 'Ein Helfer hat Ihnen sein Zählergebnis geschickt. Öffnen Sie es in Stichtag auf dem iPhone, das den Zählauftrag gesendet hat.'
+                   : 'Sie wurden gebeten, bei einer Inventur mitzuzählen. Das Zählen ist kostenlos und braucht kein Konto.',
+      open: 'In Stichtag öffnen', store: 'Stichtag kostenlos laden',
+      steps: ['Noch kein Stichtag? Im App Store installieren.', 'Danach zu dieser Nachricht zurück und den Link noch einmal antippen.', '\u201eIn Stichtag öffnen\u201c tippen.'],
+      mac: 'Öffnen Sie diesen Link auf Ihrem iPhone oder iPad.', bad: 'Dieser Link ist unvollständig. Bitte den ganzen Link aus der Nachricht öffnen.',
+      privacy: 'Die Daten sind verschlüsselt; der Schlüssel steckt nur in diesem Link.'
+    };
   };
-  document.documentElement.lang = en ? 'en' : 'de';
-  document.title = 'Stichtag – ' + T.title;
-  document.getElementById('title').textContent = T.title;
-  document.getElementById('lead').textContent = /^[ir]\.[A-Za-z0-9_-]{16,40}\.[A-Za-z0-9_-]{40,46}$/.test(code) ? T.lead : T.bad;
-  document.getElementById('store').textContent = T.store;
-  document.getElementById('privacy').textContent = T.privacy;
   var open = document.getElementById('open');
-  open.textContent = T.open;
-  open.href = 'stichtag://team/open?k=' + encodeURIComponent(code);
   var ol = document.getElementById('steps');
-  T.steps.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
-  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))) {
-    var p = document.createElement('p'); p.className = 'muted'; p.textContent = T.mac; ol.parentNode.insertBefore(p, ol);
+  function render() {
+    var code = current();
+    var T = texts(code.charAt(0) === 'r');
+    document.documentElement.lang = en ? 'en' : 'de';
+    document.title = 'Stichtag – ' + T.title;
+    document.getElementById('title').textContent = T.title;
+    document.getElementById('lead').textContent = valid(code) ? T.lead : T.bad;
+    document.getElementById('store').textContent = T.store;
+    document.getElementById('privacy').textContent = T.privacy;
+    open.textContent = T.open;
+    open.href = 'stichtag://team/open?k=' + encodeURIComponent(code);
+    ol.textContent = '';
+    T.steps.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
+    var mac = document.getElementById('mac');
+    if (!mac && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))) {
+      mac = document.createElement('p'); mac.id = 'mac'; mac.className = 'muted'; ol.parentNode.insertBefore(mac, ol);
+    }
+    if (mac) mac.textContent = T.mac;
   }
+  open.addEventListener('click', function () { open.href = 'stichtag://team/open?k=' + encodeURIComponent(current()); });
+  window.addEventListener('hashchange', render);
+  window.addEventListener('pageshow', render);
+  render();
 </script>
 </body></html>
