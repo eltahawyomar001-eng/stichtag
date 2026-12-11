@@ -1,0 +1,60 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><link rel="icon" href="../icon.png"><link rel="stylesheet" href="../style.css">
+<title>Stichtag – Zählauftrag</title>
+<style>
+  .card{background:#fff;border-radius:16px;padding:22px;margin:18px 0;box-shadow:0 3px 10px rgba(14,59,46,.08)}
+  .btn{display:block;text-align:center;padding:16px;border-radius:12px;font-weight:700;font-size:18px;text-decoration:none;margin-top:12px}
+  .primary{background:#0E3B2E;color:#fff}.secondary{border:2px solid #0E3B2E;color:#0E3B2E}
+  .muted{color:#5D6A65}.steps li{margin:6px 0}
+</style></head>
+<body><header><div class="in"><a href="../"><img src="../icon.png" alt="">Stichtag</a></div></header>
+<main>
+  <h1 id="title">Zählauftrag</h1>
+  <p id="lead" class="muted"></p>
+  <div class="card">
+    <a id="open" class="btn primary" href="#">In Stichtag öffnen</a>
+    <a id="store" class="btn secondary" href="https://apps.apple.com/app/id6845556625">Stichtag kostenlos laden</a>
+    <ol class="steps muted" id="steps"></ol>
+  </div>
+  <p id="privacy" class="muted"></p>
+</main>
+<footer><a href="../">Start</a> · <a href="../datenschutz.html">Datenschutz</a> · <a href="../privacy.html">Privacy</a></footer>
+<script>
+  // The code after # holds the encrypted data's id and its key. Browsers never send this part to any server,
+  // so it goes straight from this page to the app on this iPhone.
+  var code = decodeURIComponent((location.hash || '').slice(1));
+  var en = !/^de\b/i.test(navigator.language || 'de');
+  var result = code.charAt(0) === 'r';
+  var T = en ? {
+    title: result ? 'Count result for Stichtag' : 'Count request for Stichtag',
+    lead: result ? 'A helper sent you their count. Open it in Stichtag on the iPhone that sent the count request to merge it.'
+                 : 'You have been asked to help with a stocktake. Counting is free and needs no account.',
+    open: 'Open in Stichtag', store: 'Get Stichtag (free)',
+    steps: ['No Stichtag yet? Install it from the App Store.', 'Then come back to this message and tap the link again.', 'Tap “Open in Stichtag”.'],
+    mac: 'Open this link on your iPhone or iPad.', bad: 'This link is incomplete. Please open the whole link from the message.',
+    privacy: 'The data is encrypted; the key is only in this link.'
+  } : {
+    title: result ? 'Zählergebnis für Stichtag' : 'Zählauftrag für Stichtag',
+    lead: result ? 'Ein Helfer hat Ihnen sein Zählergebnis geschickt. Öffnen Sie es in Stichtag auf dem iPhone, das den Zählauftrag gesendet hat.'
+                 : 'Sie wurden gebeten, bei einer Inventur mitzuzählen. Das Zählen ist kostenlos und braucht kein Konto.',
+    open: 'In Stichtag öffnen', store: 'Stichtag kostenlos laden',
+    steps: ['Noch kein Stichtag? Im App Store installieren.', 'Danach zu dieser Nachricht zurück und den Link noch einmal antippen.', '„In Stichtag öffnen“ tippen.'],
+    mac: 'Öffnen Sie diesen Link auf Ihrem iPhone oder iPad.', bad: 'Dieser Link ist unvollständig. Bitte den ganzen Link aus der Nachricht öffnen.',
+    privacy: 'Die Daten sind verschlüsselt; der Schlüssel steckt nur in diesem Link.'
+  };
+  document.documentElement.lang = en ? 'en' : 'de';
+  document.title = 'Stichtag – ' + T.title;
+  document.getElementById('title').textContent = T.title;
+  document.getElementById('lead').textContent = /^[ir]\.[A-Za-z0-9_-]{16,40}\.[A-Za-z0-9_-]{40,46}$/.test(code) ? T.lead : T.bad;
+  document.getElementById('store').textContent = T.store;
+  document.getElementById('privacy').textContent = T.privacy;
+  var open = document.getElementById('open');
+  open.textContent = T.open;
+  open.href = 'stichtag://team/open?k=' + encodeURIComponent(code);
+  var ol = document.getElementById('steps');
+  T.steps.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))) {
+    var p = document.createElement('p'); p.className = 'muted'; p.textContent = T.mac; ol.parentNode.insertBefore(p, ol);
+  }
+</script>
+</body></html>
